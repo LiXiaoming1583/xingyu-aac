@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星语拼板 · 儿童AAC沟通表达辅助工具</title>
+<style>
+  :root{
+    --bg-1:#FFF9F0; --bg-2:#F9EFE2; --bg-3:#F6E8D8;
+    --text-main:#4A3B32; --text-sub:#7A6555; --cream:#FFF8EC;
+    --accent:#D98E5F; --btn-main:#7A4A2E; --line:#C9A98F;
+    --star:#E0A93B; --ok:#8FB37F;
+    --glass:rgba(255,255,255,0.62); --glass-border:rgba(255,255,255,0.75);
+    --shadow:0 10px 30px rgba(176,138,104,0.12);
+    --ease:cubic-bezier(0.22,1,0.36,1);
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body{
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    color:var(--text-main);
+    background:linear-gradient(160deg,var(--bg-1) 0%,var(--bg-2) 55%,var(--bg-3) 100%) fixed;
+    line-height:1.45;
+  }
+  button{ font-family:inherit; border:none; background:none; cursor:pointer; color:inherit; }
+  button:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:12px; }
+
+  .wrap{ max-width:1440px; margin:0 auto; padding:clamp(16px,3vw,40px); }
+
+  /* ① 顶部导航栏 */
+  .topbar{ position:relative; text-align:center; padding:8px 0 4px; }
+  .topbar h1{ font-size:clamp(24px,2.4vw,28px); font-weight:700; letter-spacing:1px; }
+  .topbar .slogan{ color:var(--text-sub); font-size:clamp(14px,1.3vw,16px); margin-top:2px; }
+  .offline{
+    position:absolute; right:0; top:50%; transform:translateY(-50%);
+    display:flex; align-items:center; gap:7px;
+    font-size:14px; color:var(--text-sub);
+    background:var(--glass); border:1px solid var(--glass-border);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    padding:7px 14px; border-radius:999px;
+  }
+  .offline i{ width:9px; height:9px; border-radius:50%; background:var(--ok); }
+  @media (max-width:768px){ .offline span{ display:none; } }
+
+  /* ② 状态提示区 */
+  .statusbar{
+    margin-top:18px; padding:16px 20px; border-radius:24px;
+    background:var(--glass); border:1px solid var(--glass-border);
+    backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6);
+    display:flex; align-items:center; gap:12px;
+    font-size:clamp(18px,1.8vw,22px); font-weight:600;
+    transition:color .18s var(--ease);
+  }
+  .statusbar .icon{ font-size:1.25em; }
+  .statusbar[data-state="speaking"]{ color:var(--accent); }
+  .statusbar .msg{ animation:fadeIn .18s var(--ease); }
+  @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+
+  /* ③ 我的句子拼接板 */
+  .board{
+    margin-top:18px; padding:18px 20px; border-radius:24px;
+    background:var(--glass); border:1px solid var(--glass-border);
+    backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6);
+    transition:box-shadow .2s var(--ease), border-color .2s var(--ease);
+  }
+  .board.is-speaking{
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--accent), 0 10px 30px rgba(217,142,95,0.25), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .board-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .board-title{ font-size:clamp(17px,1.6vw,20px); font-weight:700; }
+  .board-title .count{ color:var(--text-sub); font-weight:500; font-size:.85em; margin-left:8px; }
+  .board-actions{ display:flex; gap:10px; }
+  .btn{
+    min-height:56px; padding:0 26px; border-radius:999px;
+    font-size:clamp(17px,1.6vw,19px); font-weight:600;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:transform .18s var(--ease), opacity .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-main{ background:var(--btn-main); color:var(--cream); box-shadow:0 6px 18px rgba(122,74,46,0.28); }
+  .btn-ghost{ background:transparent; color:var(--btn-main); box-shadow:inset 0 0 0 2px var(--line); }
+  .btn.is-dim{ opacity:.45; }
+  .words{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px; min-height:64px; }
+  .words-empty{
+    width:100%; min-height:64px; display:flex; align-items:center; justify-content:center;
+    border:2px dashed var(--line); border-radius:16px;
+    color:var(--text-sub); font-size:clamp(15px,1.4vw,17px);
+  }
+  .word{
+    display:inline-flex; align-items:center; gap:4px;
+    background:rgba(255,255,255,0.85); border-radius:16px;
+    padding:10px 10px 10px 20px; font-size:clamp(22px,2.1vw,26px); font-weight:700;
+    box-shadow:0 4px 14px rgba(176,138,104,0.14);
+    animation:fadeIn .18s var(--ease);
+  }
+  .word-say{ padding:10px 6px; transition:color .15s var(--ease); }
+  .word-say:hover{ color:var(--accent); }
+  .word-del{
+    width:40px; height:40px; min-width:40px; border-radius:12px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:20px; color:var(--text-sub); transition:background .15s var(--ease), color .15s var(--ease);
+  }
+  .word-del:hover{ background:rgba(217,142,95,0.15); color:var(--accent); }
+  .plus{ color:var(--text-sub); font-size:22px; font-weight:700; }
+  .guides{ display:flex; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .guides-label{ color:var(--text-sub); font-size:15px; }
+  .guide{
+    min-height:48px; padding:0 22px; border-radius:999px;
+    background:rgba(255,255,255,0.6); box-shadow:inset 0 0 0 1.5px var(--line);
+    font-size:clamp(17px,1.6vw,19px); font-weight:600; color:var(--text-main);
+    transition:transform .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .guide:active{ transform:scale(0.97); }
+  .guide:hover{ box-shadow:inset 0 0 0 2px var(--accent); color:var(--accent); }
+
+  /* ④ 常用快捷面板 */
+  .fav{
+    margin-top:18px; padding:16px 20px; border-radius:24px;
+    background:var(--glass); border:1px solid var(--glass-border);
+    backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .fav-title{ font-size:clamp(17px,1.6vw,20px); font-weight:700; margin-bottom:12px; }
+  .fav-list{ display:flex; flex-wrap:wrap; gap:12px; }
+  .fav-empty{ color:var(--text-sub); font-size:clamp(15px,1.4vw,17px); padding:6px 0; }
+  .fav-card{
+    position:relative; display:flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,0.85); border-radius:18px;
+    padding:12px 18px; font-size:clamp(18px,1.7vw,21px); font-weight:600;
+    box-shadow:0 4px 14px rgba(176,138,104,0.14);
+    transition:transform .18s var(--ease);
+  }
+  .fav-card:active{ transform:scale(0.97); }
+  .fav-card .ico{ font-size:1.3em; }
+  .fav-card .unfav{
+    width:36px; height:36px; min-width:36px; border-radius:10px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:17px; color:var(--star); transition:background .15s var(--ease);
+  }
+  .fav-card .unfav:hover{ background:rgba(224,169,59,0.15); }
+
+  /* ⑤ 分类标签栏 */
+  .tabs{ display:flex; gap:12px; margin-top:22px; flex-wrap:wrap; }
+  .tab{
+    min-height:56px; padding:0 24px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:10px;
+    font-size:clamp(17px,1.6vw,19px); font-weight:600;
+    background:rgba(255,255,255,0.45); color:var(--text-sub);
+    box-shadow:inset 0 0 0 1.5px transparent;
+    transition:all .18s var(--ease);
+  }
+  .tab .dot{ width:11px; height:11px; border-radius:50%; }
+  .tab[aria-selected="true"]{
+    background:var(--glass); color:var(--text-main);
+    box-shadow:var(--shadow), inset 0 0 0 2px var(--accent);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  }
+
+  /* ⑥ 动态内容区：卡片网格 */
+  .grid{
+    display:grid; gap:18px; margin-top:18px;
+    grid-template-columns:repeat(5,1fr);
+  }
+  @media (max-width:1279px){ .grid{ grid-template-columns:repeat(4,1fr); } }
+  @media (max-width:1023px){ .grid{ grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:767px){ .grid{ grid-template-columns:repeat(2,1fr); gap:14px; } }
+  .card{
+    position:relative; min-height:160px; border-radius:28px;
+    background:var(--glass); border:1px solid var(--glass-border);
+    backdrop-filter:blur(16px) saturate(1.1); -webkit-backdrop-filter:blur(16px) saturate(1.1);
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    padding:20px 12px 18px;
+    transition:transform .18s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease);
+    overflow:hidden;
+  }
+  .card::before{
+    content:""; position:absolute; top:-40px; left:50%; transform:translateX(-50%);
+    width:140px; height:110px; border-radius:50%; opacity:.55; filter:blur(6px);
+    background:var(--tone,#FBE3CF); pointer-events:none;
+  }
+  .card:hover{ transform:translateY(-3px); }
+  .card:active{ transform:scale(0.97); }
+  .card .ico{ font-size:clamp(48px,5vw,60px); line-height:1; position:relative; }
+  .card .txt{
+    font-size:clamp(22px,2.2vw,30px); font-weight:700; position:relative;
+    letter-spacing:2px;
+  }
+  .card.is-speaking{
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--accent), 0 0 24px rgba(217,142,95,0.35), var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6);
+    animation:breath 1.6s ease-in-out infinite;
+  }
+  @keyframes breath{
+    0%,100%{ box-shadow:0 0 0 2px var(--accent), 0 0 14px rgba(217,142,95,0.20), var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6); }
+    50%    { box-shadow:0 0 0 2px var(--accent), 0 0 30px rgba(217,142,95,0.45), var(--shadow), inset 0 1px 0 rgba(255,255,255,0.6); }
+  }
+  .star{
+    position:absolute; top:10px; right:10px; z-index:2;
+    width:44px; height:44px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; color:var(--line);
+    transition:transform .18s var(--ease), color .15s var(--ease);
+  }
+  .star:hover{ transform:scale(1.12); }
+  .star.on{ color:var(--star); }
+  .star:active{ transform:scale(0.9); }
+
+  .foot{ text-align:center; color:var(--text-sub); font-size:14px; padding:26px 0 10px; }
+
+  /* Toast 轻提示 */
+  .toast{
+    position:fixed; left:50%; bottom:36px; transform:translate(-50%,20px);
+    background:var(--btn-main); color:var(--cream);
+    font-size:16px; font-weight:600; padding:13px 26px; border-radius:999px;
+    box-shadow:0 10px 26px rgba(122,74,46,0.35);
+    opacity:0; pointer-events:none; z-index:99;
+    transition:opacity .18s var(--ease), transform .18s var(--ease);
+    max-width:86vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ① 顶部导航栏 -->
+  <header class="topbar">
+    <h1>星语拼板</h1>
+    <p class="slogan">点一点，把想说的话说出来</p>
+    <div class="offline" title="离线可用"><i></i><span>离线可用</span></div>
+  </header>
+
+  <!-- ② 状态提示区 -->
+  <div class="statusbar" id="statusbar" data-state="home" aria-live="polite">
+    <span class="icon" id="statusIcon">✦</span>
+    <span class="msg" id="statusMsg">点一下卡片，星语拼板替你说出来</span>
+  </div>
+
+  <!-- ③ 我的句子拼接板 -->
+  <section class="board" id="board" aria-label="我的句子拼接板">
+    <div class="board-head">
+      <div class="board-title">我的句子拼接板<span class="count" id="wordCount">0/8</span></div>
+      <div class="board-actions">
+        <button class="btn btn-main is-dim" id="btnSpeak" data-action="speak-sentence">🔊 朗读整句</button>
+        <button class="btn btn-ghost is-dim" id="btnClear" data-action="clear">清空</button>
+      </div>
+    </div>
+    <div class="words" id="words"></div>
+    <div class="guides">
+      <span class="guides-label">快捷开头：</span>
+      <button class="guide" data-action="guide" data-id="guide_me">我</button>
+      <button class="guide" data-action="guide" data-id="guide_want">想要</button>
+    </div>
+  </section>
+
+  <!-- ④ 常用快捷面板 -->
+  <section class="fav" aria-label="常用快捷面板">
+    <div class="fav-title">⭐ 常用</div>
+    <div class="fav-list" id="favList"></div>
+  </section>
+
+  <!-- ⑤ 分类标签栏 -->
+  <nav class="tabs" id="tabs" role="tablist" aria-label="卡片分类"></nav>
+
+  <!-- ⑥ 动态内容区：卡片网格 -->
+  <main class="grid" id="grid" aria-label="AAC沟通卡片"></main>
+
+  <footer class="foot">所有数据仅保存在本机浏览器 · 断网也能用</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============ 数据 ============ */
+  var CATEGORIES = [
+    { id:'physiological', name:'生理需求', tone:'#FBE3CF', dot:'#E8A87C' },
+    { id:'emotion',       name:'情绪感受', tone:'#F9DCD8', dot:'#E39A94' },
+    { id:'activity',      name:'活动选择', tone:'#DDEBD3', dot:'#9DBE8E' },
+    { id:'social',        name:'社交表达', tone:'#F9EAC2', dot:'#E2B85C' }
+  ];
+
+  var CARDS = [
+    { id:'water',   category:'physiological', text:'喝水',     icon:'💧' },
+    { id:'eat',     category:'physiological', text:'吃饭',     icon:'🍚' },
+    { id:'toilet',  category:'physiological', text:'上厕所',   icon:'🚻' },
+    { id:'tired',   category:'physiological', text:'累了',     icon:'😪' },
+    { id:'rest',    category:'physiological', text:'想要休息', icon:'🛌' },
+    { id:'happy',   category:'emotion',       text:'开心',     icon:'😊' },
+    { id:'sad',     category:'emotion',       text:'难过',     icon:'😢' },
+    { id:'angry',   category:'emotion',       text:'生气',     icon:'😠' },
+    { id:'scared',  category:'emotion',       text:'害怕',     icon:'😨' },
+    { id:'unwell',  category:'emotion',       text:'不舒服',   icon:'🤒' },
+    { id:'toys',    category:'activity',      text:'想玩玩具', icon:'🧸' },
+    { id:'outside', category:'activity',      text:'想出门',   icon:'🚪' },
+    { id:'book',    category:'activity',      text:'想看书',   icon:'📖' },
+    { id:'music',   category:'activity',      text:'想听音乐', icon:'🎵' },
+    { id:'help',    category:'social',        text:'想要帮忙', icon:'🤝' },
+    { id:'no',      category:'social',        text:'不要',     icon:'🙅' },
+    { id:'wait',    category:'social',        text:'等一下',   icon:'✋' },
+    { id:'thanks',  category:'social',        text:'谢谢',     icon:'🙏' }
+  ];
+
+  var GUIDES = [
+    { id:'guide_me',   text:'我'   },
+    { id:'guide_want', text:'想要' }
+  ];
+
+  var STORAGE_KEY = 'xingyu-aac:favorites:v1';
+  var MAX_WORDS = 8;
+  var cardMap = {};
+  CARDS.forEach(function(c){ cardMap[c.id] = c; });
+
+  /* ============ 状态 ============ */
+  var state = {
+    currentState:'home',            // home | speaking | done
+    activeCategory:'physiological',
+    sentence:[],                    // [{ id, text, source:'card'|'guide' }]
+    favorites:[],
+    speaking:null,                  // { type:'card'|'sentence'|'word', id?, text }
+    speakSeq:0
+  };
+
+  /* ============ DOM ============ */
+  var $ = function(id){ return document.getElementById(id); };
+  var elStatusbar = $('statusbar'), elStatusIcon = $('statusIcon'), elStatusMsg = $('statusMsg');
+  var elBoard = $('board'), elWords = $('words'), elCount = $('wordCount');
+  var elBtnSpeak = $('btnSpeak'), elBtnClear = $('btnClear');
+  var elFavList = $('favList'), elTabs = $('tabs'), elGrid = $('grid');
+  var elToast = $('toast');
+  var toastTimer = null, doneTimer = null;
+
+  /* ============ localStorage ============ */
+  function loadFavorites(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if(!Array.isArray(arr)) return [];
+      var seen = {};
+      return arr.filter(function(id){
+        if(cardMap[id] && !seen[id]){ seen[id] = true; return true; }
+        return false;
+      });
+    }catch(e){ return []; }
+  }
+  function saveFavorites(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.favorites)); }
+    catch(e){ showToast('本机浏览器限制了本地存储，收藏仅在本次打开期间有效'); }
+  }
+
+  /* ============ TTS 朗读 ============ */
+  var zhVoice = null;
+  function resolveZhVoice(){
+    if(!('speechSynthesis' in window)) return;
+    var voices = window.speechSynthesis.getVoices() || [];
+    zhVoice = null;
+    for(var i = 0; i < voices.length; i++){
+      var v = voices[i];
+      if(/^zh/i.test(v.lang) && /(CN|Hans|Chinese|中文)/i.test(v.lang + ' ' + (v.name||''))){ zhVoice = v; break; }
+    }
+    if(!zhVoice){
+      for(var j = 0; j < voices.length; j++){
+        if(/^zh/i.test(voices[j].lang)){ zhVoice = voices[j]; break; }
+      }
+    }
+  }
+  if('speechSynthesis' in window){
+    resolveZhVoice();
+    window.speechSynthesis.onvoiceschanged = resolveZhVoice;
+  }
+
+  function speak(text, target){
+    state.speakSeq++;
+    var seq = state.speakSeq;
+    state.speaking = target;
+    setState('speaking', text);
+
+    if(!('speechSynthesis' in window)){
+      showToast('当前浏览器不支持语音朗读，可以看卡片文字表达');
+      finishSpeak(seq);
+      return;
+    }
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    if(zhVoice) u.voice = zhVoice;
+    u.rate = 0.85; u.pitch = 1.05; u.volume = 1;
+    u.onend = function(){ if(seq === state.speakSeq) finishSpeak(seq); };
+    u.onerror = function(){
+      if(seq !== state.speakSeq) return;
+      showToast('当前浏览器不支持语音朗读，可以看卡片文字表达');
+      finishSpeak(seq);
+    };
+    try{ window.speechSynthesis.speak(u); }
+    catch(e){
+      showToast('当前浏览器不支持语音朗读，可以看卡片文字表达');
+      finishSpeak(seq);
+    }
+  }
+
+  function finishSpeak(seq){
+    if(seq !== state.speakSeq) return;
+    clearSpeakHighlight();
+    setState('done');
+    if(doneTimer) clearTimeout(doneTimer);
+    doneTimer = setTimeout(function(){
+      if(state.currentState === 'done'){
+        state.speaking = null;
+        setState('home');
+      }
+    }, 1200);
+  }
+
+  function stopSentenceSpeak(){
+    if(state.speaking && state.speaking.type === 'sentence'){
+      state.speakSeq++;
+      state.speaking = null;
+      try{ window.speechSynthesis.cancel(); }catch(e){}
+      clearSpeakHighlight();
+      if(doneTimer) clearTimeout(doneTimer);
+      setState('home');
+    }
+  }
+
+  /* ============ 状态提示区 ============ */
+  function setState(s, speakText){
+    state.currentState = s;
+    elStatusbar.dataset.state = s;
+    if(s === 'home'){
+      elStatusIcon.textContent = '✦';
+      elStatusMsg.textContent = '点一下卡片，星语拼板替你说出来';
+    }else if(s === 'speaking'){
+      elStatusIcon.textContent = '🔊';
+      elStatusMsg.textContent = '正在说：' + speakText;
+    }else if(s === 'done'){
+      elStatusIcon.textContent = '🌟';
+      elStatusMsg.textContent = '说出来啦，真棒！还可以继续点卡片';
+    }
+    // 重触发淡入动画
+    var msg = elStatusMsg;
+    msg.style.animation = 'none';
+    void msg.offsetWidth;
+    msg.style.animation = '';
+  }
+
+  function clearSpeakHighlight(){
+    var prev = elGrid.querySelector('.card.is-speaking');
+    if(prev) prev.classList.remove('is-speaking');
+    elBoard.classList.remove('is-speaking');
+  }
+
+  /* ============ 渲染 ============ */
+  function renderTabs(){
+    elTabs.innerHTML = '';
+    CATEGORIES.forEach(function(cat){
+      var b = document.createElement('button');
+      b.className = 'tab';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('data-action', 'tab');
+      b.setAttribute('data-id', cat.id);
+      b.setAttribute('aria-selected', cat.id === state.activeCategory ? 'true' : 'false');
+      b.innerHTML = '<span class="dot" style="background:' + cat.dot + '"></span>' + cat.name;
+      elTabs.appendChild(b);
+    });
+  }
+
+  function renderCards(){
+    elGrid.innerHTML = '';
+    CATEGORIES.forEach(function(cat){
+      if(cat.id !== state.activeCategory) return;
+      CARDS.forEach(function(card){
+        if(card.category !== cat.id) return;
+        var b = document.createElement('button');
+        b.className = 'card';
+        b.setAttribute('data-action', 'card');
+        b.setAttribute('data-id', card.id);
+        b.style.setProperty('--tone', cat.tone);
+        var fav = state.favorites.indexOf(card.id) > -1;
+        b.innerHTML =
+          '<span class="star' + (fav ? ' on' : '') + '" data-action="favorite" data-id="' + card.id + '" aria-label="' + (fav ? '取消常用' : '加入常用') + '" title="加入常用">' + (fav ? '★' : '☆') + '</span>' +
+          '<span class="ico">' + card.icon + '</span>' +
+          '<span class="txt">' + card.text + '</span>';
+        elGrid.appendChild(b);
+      });
+    });
+  }
+
+  function renderSentence(){
+    elWords.innerHTML = '';
+    if(state.sentence.length === 0){
+      var empty = document.createElement('div');
+      empty.className = 'words-empty';
+      empty.textContent = '还没有拼句子，点下面的卡片开始吧';
+      elWords.appendChild(empty);
+    }else{
+      state.sentence.forEach(function(w, i){
+        if(i > 0){
+          var plus = document.createElement('span');
+          plus.className = 'plus';
+          plus.textContent = '+';
+          elWords.appendChild(plus);
+        }
+        var chip = document.createElement('span');
+        chip.className = 'word';
+        var say = document.createElement('button');
+        say.className = 'word-say';
+        say.setAttribute('data-action', 'word');
+        say.setAttribute('data-index', i);
+        say.textContent = w.text;
+        var del = document.createElement('button');
+        del.className = 'word-del';
+        del.setAttribute('data-action', 'remove-word');
+        del.setAttribute('data-index', i);
+        del.setAttribute('aria-label', '移除' + w.text);
+        del.textContent = '×';
+        chip.appendChild(say);
+        chip.appendChild(del);
+        elWords.appendChild(chip);
+      });
+    }
+    elCount.textContent = state.sentence.length + '/' + MAX_WORDS;
+    var empty2 = state.sentence.length === 0;
+    elBtnSpeak.classList.toggle('is-dim', empty2);
+    elBtnClear.classList.toggle('is-dim', empty2);
+  }
+
+  function renderFavorites(){
+    elFavList.innerHTML = '';
+    if(state.favorites.length === 0){
+      var tip = document.createElement('div');
+      tip.className = 'fav-empty';
+      tip.textContent = '点卡片右上角的 ☆，把常用的话放到这里';
+      elFavList.appendChild(tip);
+      return;
+    }
+    state.favorites.forEach(function(id){
+      var card = cardMap[id];
+      var b = document.createElement('button');
+      b.className = 'fav-card';
+      b.setAttribute('data-action', 'fav-card');
+      b.setAttribute('data-id', id);
+      b.innerHTML =
+        '<span class="ico">' + card.icon + '</span>' +
+        '<span>' + card.text + '</span>' +
+        '<span class="unfav" data-action="unfavorite" data-id="' + id + '" aria-label="取消常用" title="取消常用">★</span>';
+      elFavList.appendChild(b);
+    });
+  }
+
+  /* ============ Toast ============ */
+  function showToast(msg){
+    if(toastTimer) clearTimeout(toastTimer);
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    toastTimer = setTimeout(function(){ elToast.classList.remove('show'); }, 1800);
+  }
+
+  /* ============ 交互处理 ============ */
+  function onCardClick(id){
+    var card = cardMap[id];
+    if(!card) return;
+    if(state.sentence.length >= MAX_WORDS){
+      showToast('句子已经满啦，先朗读或清空吧');
+      return;
+    }
+    state.sentence.push({ id:card.id, text:card.text, source:'card' });
+    renderSentence();
+    clearSpeakHighlight();
+    if(doneTimer) clearTimeout(doneTimer);
+    var cardEl = elGrid.querySelector('.card[data-id="' + id + '"]');
+    if(cardEl) cardEl.classList.add('is-speaking');
+    speak(card.text, { type:'card', id:card.id, text:card.text });
+  }
+
+  function onGuideClick(id){
+    var guide = null;
+    GUIDES.forEach(function(g){ if(g.id === id) guide = g; });
+    if(!guide) return;
+    if(state.sentence.length >= MAX_WORDS){
+      showToast('句子已经满啦，先朗读或清空吧');
+      return;
+    }
+    state.sentence.push({ id:guide.id, text:guide.text, source:'guide' });
+    renderSentence();
+    clearSpeakHighlight();
+    if(doneTimer) clearTimeout(doneTimer);
+    speak(guide.text, { type:'word', text:guide.text });
+  }
+
+  function onWordClick(index){
+    var w = state.sentence[index];
+    if(!w) return;
+    clearSpeakHighlight();
+    if(doneTimer) clearTimeout(doneTimer);
+    speak(w.text, { type:'word', text:w.text });
+  }
+
+  function onSpeakSentence(){
+    if(state.sentence.length === 0){
+      showToast('先点几张卡片拼一句话吧');
+      return;
+    }
+    clearSpeakHighlight();
+    if(doneTimer) clearTimeout(doneTimer);
+    var text = state.sentence.map(function(w){ return w.text; }).join('');
+    elBoard.classList.add('is-speaking');
+    speak(text, { type:'sentence', text:text });
+  }
+
+  function onClear(){
+    stopSentenceSpeak();
+    if(state.sentence.length === 0) return;
+    state.sentence = [];
+    renderSentence();
+    showToast('已清空拼接板');
+  }
+
+  function onToggleFavorite(id){
+    if(!cardMap[id]) return;
+    var idx = state.favorites.indexOf(id);
+    if(idx > -1){
+      state.favorites.splice(idx, 1);
+      showToast('已取消常用');
+    }else{
+      state.favorites.push(id);
+      showToast('已加入常用');
+    }
+    saveFavorites();
+    renderCards();
+    renderFavorites();
+  }
+
+  /* ============ 事件委托 ============ */
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-action]');
+    if(!t) return;
+    var action = t.dataset.action, id = t.dataset.id;
+    switch(action){
+      case 'card':       onCardClick(id); break;
+      case 'guide':      onGuideClick(id); break;
+      case 'word':       onWordClick(parseInt(t.dataset.index, 10)); break;
+      case 'remove-word':
+        stopIfSpeakingWord(parseInt(t.dataset.index, 10));
+        state.sentence.splice(parseInt(t.dataset.index, 10), 1);
+        renderSentence();
+        break;
+      case 'speak-sentence': onSpeakSentence(); break;
+      case 'clear':      onClear(); break;
+      case 'favorite':
+        e.stopPropagation();
+        onToggleFavorite(id);
+        break;
+      case 'unfavorite':
+        e.stopPropagation();
+        onToggleFavorite(id);
+        break;
+      case 'fav-card':   onCardClick(id); break;
+      case 'tab':
+        if(state.activeCategory !== id){
+          state.activeCategory = id;
+          renderTabs();
+          renderCards();
+        }
+        break;
+    }
+  });
+
+  function stopIfSpeakingWord(index){
+    var w = state.sentence[index];
+    if(w && state.speaking && state.speaking.type === 'word' && state.speaking.text === w.text){
+      state.speakSeq++;
+      state.speaking = null;
+      try{ window.speechSynthesis.cancel(); }catch(e){}
+      clearSpeakHighlight();
+      if(doneTimer) clearTimeout(doneTimer);
+      setState('home');
+    }
+  }
+
+  /* ============ 初始化 ============ */
+  state.favorites = loadFavorites();
+  renderTabs();
+  renderCards();
+  renderSentence();
+  renderFavorites();
+})();
+</script>
+</body>
+</html>
